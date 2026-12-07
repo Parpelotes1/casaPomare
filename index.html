@@ -2092,7 +2092,7 @@ var origem = botao.getBoundingClientRect();
 var alvo = document.getElementById('btnCarrinho').getBoundingClientRect();
 if (!origem.width || !alvo.width) return;
 votosAtivos++;
-var camadal = criarCamada();
+var camada = criarCamada();
 var card = document.createElement('div');
 card.className = 'voo-card';
 var cores = CORES_CAT[p.cat];
@@ -2195,11 +2195,13 @@ var url = montarMensagem();
 var btn = document.getElementById('btnFinalizar');
 var rect = btn.getBoundingClientRect();
 var camada = criarCamada();
-try { dlg.close(); } catch (e) { }
+var irPara = function () {
+  try { window.location.href = url; } catch (e) { }
 };
+try { dlg.close(); } catch (e) { }
 var seguranca = setTimeout(function () {
-try { camada.remove(); } catch (e) { }
-irPara();
+  try { camada.remove(); } catch (e) { }
+  irPara();
 }, 2400);
 try {
 if (reduzMov || !rect.width || !rect.height) {
