@@ -1454,7 +1454,8 @@ fieldset.campo { border: none; padding: 0; margin: 0 0 12px; }
 .selo-texto { position: fixed; left: 50%; top: calc(50% + 70px); transform: translateX(-50%); font-family: var(--serif); font-weight: 700; color: #3D1A2E; font-size: 1.2rem; background: #fff; padding: 6px 16px; border-radius: 999px; white-space: nowrap; animation: textoEntra 400ms ease 200ms both; }
 @keyframes textoEntra { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .canvas-particulas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 99998; pointer-events: none; }
-
+.camada-efeito { z-index: 2147483000; }
+.canvas-particulas { z-index: 2147482999; }
 /* Card tilt e reveal */
 .tilt-ativo { transition: transform 400ms ease; }
 
@@ -2091,7 +2092,7 @@ var origem = botao.getBoundingClientRect();
 var alvo = document.getElementById('btnCarrinho').getBoundingClientRect();
 if (!origem.width || !alvo.width) return;
 votosAtivos++;
-var camada = criarCamada();
+var camadal = criarCamada();
 var card = document.createElement('div');
 card.className = 'voo-card';
 var cores = CORES_CAT[p.cat];
@@ -2128,6 +2129,48 @@ document.body.appendChild(c);
 return c;
 }
 
+   /* ---------- Confete ---------- */
+var CORES_CONFETE = ['#FF3B81', '#FFB000', '#7C4DFF', '#10C7B5', '#38A3FF',
+  '#FF6B35', '#FFE066', '#B14EFF', '#25D366', '#E63B36'];
+
+function explodirConfete(camada, x, y, qtd) {
+  if (!camada) return;
+  var total = qtd || 60;
+  for (var i = 0; i < total; i++) {
+    (function (idx) {
+      var p = document.createElement('i');
+      var cor = CORES_CONFETE[Math.floor(Math.random() * CORES_CONFETE.length)];
+      var larg = 5 + Math.random() * 6;
+      var alt = 8 + Math.random() * 9;
+      var ang = Math.random() * Math.PI * 2;
+      var vel = 80 + Math.random() * 240;
+      var dx = Math.cos(ang) * vel;
+      var dy = Math.sin(ang) * vel - (140 + Math.random() * 180);
+      var gira = (Math.random() * 2 - 1) * 900;
+      var dur = 1000 + Math.random() * 900;
+      var atraso = idx * 10;
+
+      p.style.cssText = 'position:fixed;left:' + x + 'px;top:' + y + 'px;' +
+        'width:' + larg.toFixed(0) + 'px;height:' + alt.toFixed(0) + 'px;' +
+        'background:' + cor + ';' +
+        'border-radius:' + (Math.random() < 0.3 ? '50%' : '2px') + ';' +
+        'will-change:transform,opacity;';
+
+      camada.appendChild(p);
+
+      p.animate([
+        { transform: 'translate3d(0,0,0) rotate(0deg)', opacity: 1 },
+        { transform: 'translate3d(' + (dx * 0.55).toFixed(0) + 'px,' + dy.toFixed(0) + 'px,0) rotate(' + (gira * 0.5).toFixed(0) + 'deg)', opacity: 1, offset: 0.4 },
+        { transform: 'translate3d(' + dx.toFixed(0) + 'px,' + (dy + 380).toFixed(0) + 'px,0) rotate(' + gira.toFixed(0) + 'deg)', opacity: 0 }
+      ], { duration: dur, delay: atraso, easing: 'cubic-bezier(.15,.7,.35,1)', fill: 'forwards' });
+
+      setTimeout(function () {
+        if (p.parentNode) p.parentNode.removeChild(p);
+      }, dur + atraso + 80);
+    })(i);
+  }
+}
+   
 /* ---------- Finalizar com recompensa ---------- */
 var finalizando = false;
 function finalizarPedido() {
@@ -2152,8 +2195,7 @@ var url = montarMensagem();
 var btn = document.getElementById('btnFinalizar');
 var rect = btn.getBoundingClientRect();
 var camada = criarCamada();
-var irPara = function () {
-try { window.location.href = url; } catch (e) { }
+try { dlg.close(); } catch (e) { }
 };
 var seguranca = setTimeout(function () {
 try { camada.remove(); } catch (e) { }
@@ -2196,11 +2238,14 @@ clone.animate([
 { transform: 'translate3d(0,-70px,400px) rotateX(52deg) rotateY(900deg) scale(1.8)', opacity: 0 }
 ], { duration: 1400, easing: 'cubic-bezier(.2,.75,.15,1)', fill: 'forwards' });
 ondaChoque(cx, cy);
-var cores = ['#FF3B81', '#FFB000', '#7C4DFF', '#10C7B5', '#38A3FF', '#FF6B35', '#FFE066', '#B14EFF', '#25D366', '#FFFFFF'];
+var cores = ['#FF3B81', '#FFB000', '#7C4DFF', '#10C7B5', '#38A3FF',
+'#FF6B35', '#FFE066', '#B14EFF', '#25D366', '#FFFFFF'];
 particulasDe(cx, cy, 90, cores, 7);
+explodirConfete(camada, cx, cy, 90);
 [[120, -80, 50], [260, 80, 50], [400, -20, 50]].forEach(function (s) {
 setTimeout(function () {
 particulasDe(cx + s[1], cy - s[2], 22, cores, 5);
+explodirConfete(camada, cx + s[1], cy - s[2], 26);
 }, s[0]);
 });
 for (var k = 0; k < 12; k++) {
@@ -2242,6 +2287,11 @@ var texto = document.createElement('div');
 texto.className = 'selo-texto';
 texto.textContent = 'Pedido enviado!';
 camada.appendChild(texto);
+var lamp = window.innerWidth;
+var lalt = window.innerHeight;
+explodirConfete(camada, lamp * 0.5, lalt * 0.42, 110);
+setTimeout(function () { explodirConfete(camada, lamp * 0.15, lalt * 0.3, 40); }, 120);
+setTimeout(function () { explodirConfete(camada, lamp * 0.85, lalt * 0.3, 40); }, 240);
 } catch (e) { }
 }, 900);
 setTimeout(function () {
